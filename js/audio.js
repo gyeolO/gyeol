@@ -7,10 +7,14 @@ const Sound = {
     if (this.ac) { if (this.ac.state !== 'running' && !document.hidden) this.ac.resume(); return; }
     const C = window.AudioContext || window.webkitAudioContext; if (!C) return;
     const a = this.ac = new C(), sr = a.sampleRate;
-    this.out = a.createGain(); this.out.gain.value = .9;
-    const lim = a.createDynamicsCompressor(); lim.threshold.value = -10; lim.ratio.value = 8; lim.knee.value = 12; lim.attack.value = .004; lim.release.value = .25;
-    this.lim = lim; this.spk = a.createGain(); this.spk.gain.value = this.on ? 1 : 0; // 소리를 꺼도 녹음에는 담겨요
-    this.out.connect(lim).connect(this.spk).connect(a.destination);
+    /* 휴대폰 스피커는 작고 낮은 소리를 잘 못 내요. 휴대폰에서는 소리를 키우고 큰 소리는 눌러 고르게 맞춰요 (녹음에도 그대로 담겨요) */
+    const phone = this.phone = matchMedia('(pointer: coarse)').matches && !matchMedia('(hover: hover)').matches;
+    this.out = a.createGain(); this.out.gain.value = phone ? 1.7 : .9;
+    const lim = a.createDynamicsCompressor(); lim.threshold.value = phone ? -15 : -10; lim.ratio.value = phone ? 12 : 8; lim.knee.value = phone ? 8 : 12; lim.attack.value = .003; lim.release.value = .2;
+    const make = a.createGain(); make.gain.value = phone ? 1.6 : 1; lim.connect(make);
+    const clip = a.createWaveShaper(); clip.curve = Float32Array.from({ length: 1025 }, (_, i) => Math.tanh((i / 512 - 1) * 1.15) / Math.tanh(1.15)); make.connect(clip); // 혹시 넘치는 소리는 부드럽게 눌러요
+    this.lim = clip; this.spk = a.createGain(); this.spk.gain.value = this.on ? 1 : 0; // 소리를 꺼도 녹음에는 담겨요
+    this.out.connect(lim); clip.connect(this.spk).connect(a.destination);
     // 넓은 공간의 울림
     const len = Math.floor(sr * 4.2), ir = a.createBuffer(2, len, sr);
     for (let c = 0; c < 2; c++) { const d = ir.getChannelData(c); let lp = 0; for (let i = 0; i < len; i++) { const t = i / len, k = .55 - .47 * t; lp += ((Math.random() * 2 - 1) - lp) * k; d[i] = lp * Math.pow(1 - t, 3.2) * Math.min(1, i / (sr * .012)); } }
@@ -69,7 +73,7 @@ const Sound = {
     if (m.melody) this[{ wind: 'bell', water: 'drop', string: 'harp' }[k]]?.(i, v, pan); else if (k === 'water') this.drip(v, pan); else if (k === 'string') this.pluck(v, pan);
   },
   /* 똑, 하고 떨어지는 물방울 */
-  drip(v, pan) { if (!this.ac) return; const f = 230 + Math.random() * 230, b = this.bus(pan, .8, .6); this.partial(b, f, .34 * v, .34, .003, f * 1.45); if (Math.random() < .4) setTimeout(() => this.partial(b, f * 1.25, .12 * v, .24, .003, f * 1.75), 70 + Math.random() * 60); },
+  drip(v, pan) { if (!this.ac) return; const f = 230 + Math.random() * 230, b = this.bus(pan, .8, .6); this.partial(b, f, .34 * v, .34, .003, f * 1.45); if (this.phone) this.partial(b, f * 3.02, .07 * v, .16, .002, f * 4.1); /* 작은 스피커에서도 또렷하게 */ if (Math.random() < .4) setTimeout(() => this.partial(b, f * 1.25, .12 * v, .24, .003, f * 1.75), 70 + Math.random() * 60); },
   /* 손으로 막은 줄을 튕기는 소리 */
   pluck(v, pan) {
     if (!this.ac) return; const a = this.ac, t = a.currentTime, b = this.bus(pan, .35, .9);
