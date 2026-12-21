@@ -10,12 +10,15 @@ const Sound = {
     const a = this.ac = new C(), sr = a.sampleRate;
     /* 휴대폰 스피커는 작고 낮은 소리를 잘 못 내요. 휴대폰에서는 소리를 키우고 큰 소리는 눌러 고르게 맞춰요 (녹음에도 그대로 담겨요) */
     const phone = this.phone = matchMedia('(pointer: coarse)').matches && !matchMedia('(hover: hover)').matches;
-    this.out = a.createGain(); this.out.gain.value = phone ? 1.7 : .9;
-    const lim = a.createDynamicsCompressor(); lim.threshold.value = phone ? -15 : -10; lim.ratio.value = phone ? 12 : 8; lim.knee.value = phone ? 8 : 12; lim.attack.value = .003; lim.release.value = .2;
-    const make = a.createGain(); make.gain.value = phone ? 1.6 : 1; lim.connect(make);
+    this.out = a.createGain(); this.out.gain.value = phone ? 2 : .9;
+    const lim = a.createDynamicsCompressor(); lim.threshold.value = phone ? -24 : -10; lim.ratio.value = phone ? 12 : 8; lim.knee.value = phone ? 8 : 12; lim.attack.value = .003; lim.release.value = .2;
+    const make = a.createGain(); make.gain.value = phone ? 2.6 : 1; lim.connect(make);
     const clip = a.createWaveShaper(); clip.curve = Float32Array.from({ length: 1025 }, (_, i) => Math.tanh((i / 512 - 1) * 1.15) / Math.tanh(1.15)); make.connect(clip); // 혹시 넘치는 소리는 부드럽게 눌러요
     this.lim = clip; this.spk = a.createGain(); this.spk.gain.value = this.on ? 1 : 0; // 소리를 꺼도 녹음에는 담겨요
-    this.out.connect(lim); clip.connect(this.spk);
+    /* 휴대폰 스피커가 못 내는 낮은 소리는 덜고, 잘 들리는 소리는 살려요 */
+    if (phone) { const hp = a.createBiquadFilter(); hp.type = 'highpass'; hp.frequency.value = 190; hp.Q.value = .7; const pr = a.createBiquadFilter(); pr.type = 'peaking'; pr.frequency.value = 2600; pr.Q.value = .8; pr.gain.value = 6; this.out.connect(hp).connect(pr).connect(lim); }
+    else this.out.connect(lim);
+    clip.connect(this.spk);
     /* 안드로이드 크롬은 웹 소리를 미디어보다 작게 내요. 녹음을 들을 때처럼 미디어(audio 태그)로 내보내요. 안 되면 원래 길로 */
     const direct = () => { try { this.spk.disconnect(); } catch (e) {} this.spk.connect(a.destination); this.viaMedia = false; };
     if (this.android && a.createMediaStreamDestination) {
