@@ -61,7 +61,7 @@ else {
   $('#sndList').innerHTML = Object.entries(NAMES).map(([k, n]) => `<li><button role="switch" data-k="${k}"><b>${n}</b>${k === 'melody' ? '<span>끄면 음 없이 풍경의 소리만 들려요</span>' : ''}<i></i></button></li>`).join('');
   const drawSnd = () => { const m = Sound.mix(); $('#sndT').textContent = `‘${LIST.find(x => x.id === curId).name}’에서 들을 소리`; snd.classList.toggle('off', !Sound.on); snd.querySelectorAll('li').forEach(l => { const k = l.firstChild.dataset.k; l.hidden = k !== 'all' && !(k in m); }); // 이 풍경의 소리만 $('#snd').textContent = Sound.on ? '소리' : '소리 꺼짐';
     snd.querySelectorAll('[data-k]').forEach(b => b.setAttribute('aria-checked', b.dataset.k === 'all' ? Sound.on : m[b.dataset.k])); };
-  $('#snd').addEventListener('click', () => { if (!begun || cv.classList.contains('swap')) return; drawSnd(); snd.showModal(); });
+  $('#snd').addEventListener('click', () => { if (!begun || cv.classList.contains('swap')) return; drawSnd(); Rec.side(); snd.showModal(); });
   $('#sndX').addEventListener('click', () => snd.close());
   snd.addEventListener('click', e => { if (e.target === snd) return snd.close(); const k = e.target.closest('[data-k]')?.dataset.k; if (!k) return;
     if (k === 'all') Sound.setOn(!Sound.on); else { const v = !Sound.mix()[k]; Sound.set(k, v); if (v) Sound.ring(4, .5, 0); } drawSnd(); });

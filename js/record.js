@@ -1,7 +1,11 @@
-/* 저장할 때 3초 보여줄 쿠팡 파트너스 광고.
-   link가 비어 있으면 광고 없이 바로 저장돼요. image와 text는 파트너스에서 받은 배너 이미지 주소와 상품 이름이에요.
+/* 저장할 때 3초 보여줄 쿠팡 파트너스 광고. 둘 중 하나만 채우면 돼요.
+   - 배너 코드: 파트너스에서 받은 <iframe src="..."> 의 src 주소를 iframe에
+   - 상품 링크: link에 파트너스 링크(https://link.coupang.com/...), image와 text에 상품 사진 주소와 이름
+   풍경마다 다르게 하려면 scenes에 풍경 이름(wind, water, silk, sand, string)으로 같은 항목을 적어요.
+   비어 있으면 광고 없이 바로 저장돼요. 같은 사람에게는 every시간에 한 번만 보여줘요.
    광고를 누르지 않아도 저장되어야 해요. 방문이나 클릭을 저장 조건으로 바꾸지 마세요. */
-const AD = { link: '', image: '', text: '', sec: 3 };
+const AD = { iframe: '', link: '', image: '', text: '', sec: 3, every: 2,
+  scenes: { water: { link: 'https://link.coupang.com/a/jEppEeJWRU' } } };
 
 /* 녹음하기: 이 사이트가 내는 소리만 담아요. 마이크는 쓰지 않고, 파일은 어디로도 보내지 않아요. */
 const Rec = {
@@ -43,10 +47,20 @@ const Rec = {
   show() { const a = $('#recPlay'); if (a.src !== this.url) a.src = this.url; $('#recLen').textContent = this.time(this.sec); this.note(); $('#recBox').showModal(); },
   note(x) { $('#recNote').textContent = x || (this.saved ? '저장했어요. 새로 녹음하면 여기 있는 녹음은 사라져요.' : '아직 저장하지 않았어요. 새로 녹음하거나 사이트를 닫으면 사라져요.'); },
   save() {
-    if (this.wait || !this.blob) return; if (!/^https:\/\//.test(AD.link)) return this.file();
-    const a = $('#adLink'), im = $('#adImg'); a.href = AD.link; im.hidden = !AD.image; if (AD.image) im.src = AD.image; $('#adText').textContent = AD.text || '쿠팡에서 보기'; $('#ad').hidden = false;
-    let n = AD.sec; const b = $('#recSave'); b.disabled = true;
+    if (this.wait || !this.blob) return; const ok = u => /^https:\/\/([\w-]+\.)*coupang\.com\//.test(u), A = { ...AD, ...AD.scenes[Sound.scene] }, fr = ok(A.iframe), ln = ok(A.link);
+    let last = 0; try { last = +localStorage.getItem('gyeol.ad') || 0; } catch (e) {}
+    if ((!fr && !ln) || Date.now() - last < AD.every * 3600e3) return this.file(); // 광고가 없거나, 최근에 이미 봤으면 바로 저장
+    try { localStorage.setItem('gyeol.ad', Date.now()); } catch (e) {}
+    $('#adLink').hidden = fr; $('#adFrame').hidden = !fr;
+    if (fr) { if ($('#adFrame').src !== A.iframe) $('#adFrame').src = A.iframe; } else { const im = $('#adImg'); $('#adLink').href = A.link; im.hidden = !A.image; if (A.image) im.src = A.image; $('#adText').textContent = A.text || '쿠팡에서 둘러보기'; }
+    $('#ad').hidden = false;
+    let n = A.sec; const b = $('#recSave'); b.disabled = true;
     const go = () => { if (n <= 0) { this.calm(); $('#ad').hidden = false; return this.file(); } b.textContent = `${n}초 뒤 저장돼요`; n--; this.wait = setTimeout(go, 1000); }; go();
+  },
+  /* 소리 설정 창 옆의 광고: 막는 것 없이 그 풍경에 광고가 있을 때만 보여요 */
+  side() {
+    const A = { ...AD, ...AD.scenes[Sound.scene] }, el = $('#sndAd'), on = /^https:\/\/([\w-]+\.)*coupang\.com\//.test(A.link); el.hidden = !on; $('#sndBox').classList.toggle('wide', on); if (!on) return;
+    const a = el.querySelector('a'), im = el.querySelector('img'); a.href = A.link; im.hidden = !A.image; if (A.image) im.src = A.image; el.querySelector('b').textContent = A.text || '쿠팡에서 둘러보기';
   },
   calm() { clearTimeout(this.wait); this.wait = 0; $('#ad').hidden = true; const b = $('#recSave'); b.disabled = false; b.textContent = '기기에 저장'; },
   file() {
