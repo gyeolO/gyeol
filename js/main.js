@@ -2,7 +2,6 @@
 const LIST = [
   { id: 'wind', name: '바람', hint: '천천히 쓸어보세요. 바람이 손을 따라옵니다.', bar: '#5c6b7d' },
   { id: 'water', name: '물', hint: '수면에 손끝을 대보세요.', bar: '#b9d3cb', ink: true, play: true },
-  { id: 'silk', name: '비단', hint: '천을 길게 쓸어보세요. 사락사락 스칩니다.', bar: '#6d3338' },
   { id: 'sand', name: '모래', hint: '갈퀴질하듯 결을 내보세요.', bar: '#d9d0c4', ink: true },
   { id: 'string', name: '현', hint: '줄을 당겼다 놓거나, 한 번에 쓸어보세요.', bar: '#18202a', play: true },
 ];
@@ -10,7 +9,7 @@ let capT = 0;
 const caption = text => { $('#cap span').textContent = text; $('#cap').classList.add('on'); clearTimeout(capT); capT = setTimeout(() => $('#cap').classList.remove('on'), 4200); };
 if (!GL_OK) { $('#nogl').hidden = false; $('#enter').hidden = true; }
 else {
-  const air = new Air(), make = { wind: () => new Wind(air), water: () => new Water(), silk: () => new Silk(), sand: () => new Sand(), string: () => new Strings() };
+  const air = new Air(), make = { wind: () => new Wind(air), water: () => new Water(), sand: () => new Sand(), string: () => new Strings() };
   const made = {}, still = matchMedia('(prefers-reduced-motion: reduce)');
   let cur = null, curId = '', asp = 0, scale = Math.min(devicePixelRatio || 1, 2), begun = false, idle = 0, ghost = null, swapT = 0;
   const ptr = new Map();
@@ -36,7 +35,7 @@ else {
   }
   $('#scenes').innerHTML = LIST.map(m => `<button data-id="${m.id}">${m.name}</button>`).join('');
   $('#scenes').addEventListener('click', e => { const b = e.target.closest('button'); if (b) open(b.dataset.id); });
-  addEventListener('keydown', e => { if (begun && !document.querySelector('dialog[open]') && /^[1-5]$/.test(e.key) && !e.metaKey && !e.ctrlKey && !e.altKey) open(LIST[e.key - 1].id); });
+  addEventListener('keydown', e => { if (begun && !document.querySelector('dialog[open]') && /^[1-4]$/.test(e.key) && !e.metaKey && !e.ctrlKey && !e.altKey) open(LIST[e.key - 1].id); });
 
   // 연주하기: 노래 목록
   const songs = $('#songs');
@@ -57,7 +56,7 @@ else {
   for (const ev of ['pointerup', 'touchend']) addEventListener(ev, () => { if (begun) Sound.start(); }, { passive: true }); // 전화 등으로 끊긴 소리 되살리기
   document.addEventListener('visibilitychange', () => { if (!Sound.ac) return; Rec.hold(document.hidden); if (document.hidden) Sound.ac.suspend(); else Sound.ac.resume(); });
   // 소리 고르기
-  const snd = $('#sndBox'), NAMES = { all: '전체 소리', melody: '멜로디', wind: '바람소리', water: '물소리', silk: '비단소리', sand: '모래소리', string: '현소리' };
+  const snd = $('#sndBox'), NAMES = { all: '전체 소리', melody: '멜로디', wind: '바람소리', water: '물소리', sand: '모래소리', string: '현소리' };
   $('#sndList').innerHTML = Object.entries(NAMES).map(([k, n]) => `<li><button role="switch" data-k="${k}"><b>${n}</b>${k === 'melody' ? '<span>끄면 음 없이 풍경의 소리만 들려요</span>' : ''}<i></i></button></li>`).join('');
   const drawSnd = () => { const m = Sound.mix(); $('#sndT').textContent = `‘${LIST.find(x => x.id === curId).name}’에서 들을 소리`; snd.classList.toggle('off', !Sound.on); snd.querySelectorAll('li').forEach(l => { const k = l.firstChild.dataset.k; l.hidden = k !== 'all' && !(k in m); }); // 이 풍경의 소리만 $('#snd').textContent = Sound.on ? '소리' : '소리 꺼짐';
     snd.querySelectorAll('[data-k]').forEach(b => b.setAttribute('aria-checked', b.dataset.k === 'all' ? Sound.on : m[b.dataset.k])); };
@@ -86,7 +85,7 @@ else {
 
   /* 아무도 만지지 않을 때 혼자 지나가는 바람 */
   function drift(dt, t) {
-    idle = ptr.size ? 0 : idle + dt; if (Play.song || (begun && idle < 7) || still.matches || !['wind', 'silk', 'water'].includes(curId)) { ghost = null; return; }
+    idle = ptr.size ? 0 : idle + dt; if (Play.song || (begun && idle < 7) || still.matches || !['wind', 'water'].includes(curId)) { ghost = null; return; }
     const k = t * .55, p = [asp * (.5 + .46 * Math.sin(k)), .42 + .16 * Math.sin(k * 1.7 + 1)], a = ghost || p; ghost = p;
     const v = [(p[0] - a[0]) / dt, (p[1] - a[1]) / dt]; cur.touch({ a, b: p, v, sp: Math.hypot(...v), id: -1, ghost: true, first: false }, 0);
   }

@@ -107,40 +107,6 @@ class Water {
   }
 }
 
-/* ---------- 비단: 잡은 곳이 끌려오고, 놓으면 천천히 펴지는 천 ---------- */
-class Silk {
-  constructor() {
-    this.acc = 0;
-    // 천의 각 점: xy = 제자리에서 밀린 거리, zw = 움직이는 속도
-    this.pGrip = frag(SEG + `uniform sampler2D s; uniform vec2 a,b,f; uniform float r,k,asp; void main(){ o=texture(s,uv); float d=segd(uv*vec2(asp,1.),a,b)/r; o.zw=mix(o.zw,f,k*exp(-d*d)); }`);
-    this.pCloth = frag(`uniform sampler2D s; uniform vec2 px; uniform float dt; void main(){ vec4 c=texture(s,uv); vec2 x=vec2(px.x,0.),y=vec2(0.,px.y);
-      vec4 m=(texture(s,uv+x)+texture(s,uv-x)+texture(s,uv+y)+texture(s,uv-y))*.25-c; // 이웃한 올이 서로 당겨요
-      vec2 acc=m.xy*1500.-c.xy*(1.5+9.*dot(c.xy,c.xy))-c.zw*2.6; vec2 w=c.zw+acc*dt+m.zw*.85; o=vec4(c.xy+w*dt,w); }`);
-    this.pFold = frag(`uniform sampler2D s; uniform vec2 px; uniform float asp; float D(vec2 uv){ vec2 e=px*2.; return (texture(s,uv+vec2(e.x,0.)).x-texture(s,uv-vec2(e.x,0.)).x)/(2.*e.x*asp)+(texture(s,uv+vec2(0.,e.y)).y-texture(s,uv-vec2(0.,e.y)).y)/(2.*e.y); }
-      void main(){ vec2 k=px*2.; o=vec4(texture(s,uv).xy,D(uv)*.3+.125*(D(uv+vec2(k.x,0.))+D(uv-vec2(k.x,0.))+D(uv+vec2(0.,k.y))+D(uv-vec2(0.,k.y)))+.05*(D(uv+k)+D(uv-k)+D(uv+vec2(k.x,-k.y))+D(uv+vec2(-k.x,k.y))),1.); }`);
-    this.pShow = frag(`uniform sampler2D d; uniform vec2 px; uniform float t,asp;
-      vec3 cub(vec2 u){ vec2 q=u/px-.5,f=fract(q); q-=f; vec2 f2=f*f,f3=f2*f, w0=(1.-f)*(1.-f)*(1.-f)/6., w1=(4.-6.*f2+3.*f3)/6., w3=f3/6., w2=1.-w0-w1-w3, g0=w0+w1,g1=w2+w3; vec2 a=(q-.5+w1/g0)*px,b=(q+1.5+w3/g1)*px;
-        return g0.y*(g0.x*texture(d,a).xyz+g1.x*texture(d,vec2(b.x,a.y)).xyz)+g1.y*(g0.x*texture(d,vec2(a.x,b.y)).xyz+g1.x*texture(d,b).xyz); }
-      // 부드럽게 드리운 긴 주름
-      float drape(vec2 p){ float a=p.x*.84+p.y*.54, b=-p.x*.54+p.y*.84; a+=.2*(vn(vec2(b*.9+3.,a*.7+t*.012))-.5)+.07*(vn(vec2(b*2.1,a*1.3+9.))-.5);
-        float f=vn(vec2(a*3.1+4.,b*.34))*2.-1., g=vn(vec2(a*6.8+11.,b*.55+2.))*2.-1., k=vn(vec2(a*15.+5.,b*.9))*2.-1.; f=sin(f*1.5708); return .115*f+.04*g*(.7+.5*f)+.0085*k*(.7+.6*g); }
-      float ht(vec2 u){ vec3 c=cub(u); float gather=clamp(-c.z,-.8,1.4); // 밀려 모이면 주름이 깊어지고, 당겨지면 팽팽해져요
-        return drape(u*vec2(asp,1.)-c.xy)*(1.+.75*gather)+.035*gather; }
-      void main(){ vec2 p=uv*vec2(asp,1.); float e=.004, h=ht(uv); vec2 g=vec2(ht(uv+vec2(e/asp,0.))-ht(uv-vec2(e/asp,0.)),ht(uv+vec2(0.,e))-ht(uv-vec2(0.,e)))/(2.*e);
-       vec3 n=normalize(vec3(-g*1.5,1.)), l=normalize(vec3(-.5,.55,.67)), hv=normalize(l+vec3(0.,0.,1.)); float df=max(dot(n,l),0.), nh=max(dot(n,hv),0.);
-       // 새틴은 날카로운 점이 아니라 넓고 은은하게 빛나요
-       float sheen=pow(nh,9.), gl=pow(nh,46.), rim=pow(1.-n.z,1.6);
-       vec3 c=mix(vec3(.27,.10,.125),vec3(.66,.315,.315),smoothstep(.12,.86,df)); c=mix(c,vec3(.96,.66,.58),sheen*.5); c+=vec3(1.,.85,.76)*gl*.34; c+=vec3(.5,.22,.25)*rim*.16; c*=.86+.9*clamp(h+.1,0.,.28);
-       vec2 q=p-cub(uv).xy; c*=1.+.014*sin((q.x*.84+q.y*.54)*1300.)*sin((q.y*.84-q.x*.54)*1300.); o=vec4(c+(h21(gl_FragCoord.xy)-.5)/130.,1.); }`);
-  }
-  size(asp) { this.asp = asp; freeT(this.s, this.f); const [w, h] = simSize(96, asp); this.s = pair(w, h, true); this.f = target(w, h, true); }
-  touch(s) { const m = s.ghost ? .35 : 1 / (1 + s.sp * .22); step(this.pGrip, { s: this.s.a.tex, a: s.a, b: s.b, f: s.v.map(v => v * m), r: .17, k: s.ghost ? .2 : .42, asp: this.asp }, this.s); }
-  frame(dt, t) {
-    this.acc = Math.min(this.acc + dt, .05); while (this.acc > 1 / 120) { this.acc -= 1 / 120; step(this.pCloth, { s: this.s.a.tex, px: this.s.a.px, dt: 1 / 120 }, this.s); }
-    draw(this.pFold, { s: this.s.a.tex, px: this.f.px, asp: this.asp }, this.f); draw(this.pShow, { d: this.f.tex, px: this.f.px, t, asp: this.asp });
-  }
-}
-
 /* ---------- 모래: 갈퀴로 결을 내는 돌 정원 ---------- */
 class Sand {
   constructor() {

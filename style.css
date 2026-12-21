@@ -87,13 +87,15 @@ dialog[open]{animation:sheet .4s cubic-bezier(.2,.7,.2,1)}@keyframes sheet{from{
 #sndAd{margin-top:14px}#sndAd a{display:flex;align-items:center;gap:14px;padding:14px;border-radius:14px;color:inherit;text-decoration:none;background:color-mix(in srgb,currentColor 9%,transparent)}
 #sndAd img{width:84px;height:84px;object-fit:cover;border-radius:10px;flex:none}#sndAd b{flex:1;font-size:16px;font-weight:500}#sndAd span{font-size:12px}#sndAd p{font-size:12px;line-height:1.5;margin-top:8px}
 @media(min-width:760px){#sndBox.wide{width:min(720px,calc(100vw - 48px))}#sndBox.wide .sndIn{display:grid;grid-template-columns:1fr 240px;gap:32px;align-items:start}#sndBox.wide #sndAd{margin-top:6px}#sndAd a{flex-direction:column;align-items:stretch;min-height:120px;justify-content:space-between;gap:10px}#sndAd img{width:100%;height:auto;aspect-ratio:1}#sndAd a{flex-wrap:wrap;flex-direction:row}#sndAd img{flex-basis:100%}}
-/* 사진만 있는 광고 */
-:is(#ad,#sndAd) a.pic{position:relative;display:block;padding:0;overflow:hidden;width:132px;min-height:0;margin:0 auto;border-radius:14px;background:none}
-:is(#ad,#sndAd) a.pic img{display:block;width:100%;height:auto;aspect-ratio:1;border-radius:14px}
-:is(#ad,#sndAd) a.pic span{position:absolute;right:6px;top:6px;padding:1px 7px;border-radius:9px;background:#0007;color:#fff;font-size:11px}
-:is(#ad,#sndAd) p{text-align:center}
-@media(min-width:760px){#sndAd a.pic{width:100%}#sndAd p{text-align:left}}
-#ad b,#sndAd b{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;line-height:1.4}
+/* 광고 띠: 옆으로 넘겨 봐요 */
+.adHead{font-size:11px;opacity:.7;margin:0 0 6px 2px}
+.strip{display:flex;gap:10px;overflow-x:auto;scroll-snap-type:x mandatory;overscroll-behavior-x:contain;scrollbar-width:none;padding-bottom:2px;-webkit-mask:linear-gradient(90deg,#000 calc(100% - 28px),transparent);mask:linear-gradient(90deg,#000 calc(100% - 28px),transparent)}
+.strip::-webkit-scrollbar{display:none}.strip.one{justify-content:center;-webkit-mask:none;mask:none}
+.strip a{flex:none;width:112px;scroll-snap-align:start;border-radius:12px;overflow:hidden;color:inherit;text-decoration:none;background:color-mix(in srgb,currentColor 9%,transparent)}
+.strip img{display:block;width:100%;aspect-ratio:1;object-fit:cover}
+.strip b{display:flex;align-items:center;justify-content:center;aspect-ratio:1;padding:10px;text-align:center;font-size:13px;font-weight:500;line-height:1.4}
+#sndAd p,#ad p{text-align:center}
+@media(min-width:760px){#sndAd .strip a{width:150px}#sndAd .strip.one a{width:100%}#sndAd p{text-align:left}}
 
 /* 녹음하기 */
 #rec.on{font-variant-numeric:tabular-nums;font-weight:600}#rec.on::before{content:"";display:inline-block;width:9px;height:9px;margin-right:7px;border-radius:50%;background:#d8452e}

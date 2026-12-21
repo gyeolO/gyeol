@@ -62,9 +62,9 @@ const Sound = {
     const s = a.createBufferSource(), g = a.createGain(), lp = a.createBiquadFilter(); s.buffer = buf; g.gain.value = .42 * v; lp.type = 'lowpass'; lp.frequency.value = 1400 + 5200 * v;
     s.connect(lp).connect(g).connect(this.bus(pan, .6, .75)); s.start();
   },
-  /* ---- 소리 고르기: 풍경마다 멜로디와 그 풍경의 소리를 켜고 꺼요. 비단과 모래에는 멜로디가 없어요 ---- */
-  KINDS: ['wind', 'water', 'silk', 'sand', 'string'], mixes: {}, scene: 'wind', voices: {},
-  mix(id = this.scene) { return this.mixes[id] ||= { ...(id !== 'silk' && id !== 'sand' && { melody: true }), [id]: true }; },
+  /* ---- 소리 고르기: 풍경마다 멜로디와 그 풍경의 소리를 켜고 꺼요. 모래에는 멜로디가 없어요 ---- */
+  KINDS: ['wind', 'water', 'sand', 'string'], mixes: {}, scene: 'wind', voices: {},
+  mix(id = this.scene) { return this.mixes[id] ||= { ...(id !== 'sand' && { melody: true }), [id]: true }; },
   load() { try { const m = JSON.parse(localStorage.getItem('gyeol.sound')) || {}; for (const id of this.KINDS) for (const k in this.mix(id)) if (typeof m[id]?.[k] === 'boolean') this.mixes[id][k] = m[id][k]; } catch (e) {} },
   set(k, v) { this.mix()[k] = v; try { localStorage.setItem('gyeol.sound', JSON.stringify(this.mixes)); } catch (e) {} this.apply(); },
   /* 손이 닿아 울리는 순간. 멜로디를 끄면 음 대신 물방울, 줄 튕기는 소리처럼 음정 없는 소리만 나요 */
@@ -95,7 +95,7 @@ const Sound = {
         l.frequency.value = .05 + n * .023; lg.gain.value = .0005; l.connect(lg).connect(k.gain); o.connect(k).connect(g); o.start(); l.start(); src.push(o, l); });
       return V;
     }
-    const bands = { wind: [[420, 1.1, 1], [1150, 5, .5], [2600, 3, .16]], water: [[520, 1.4, .34], [1500, 2.5, .1]], silk: [[2400, .8, .13], [5200, 1, .07]], sand: [[1900, .7, .5], [5200, .9, .5]], string: [] }[kind];
+    const bands = { wind: [[420, 1.1, 1], [1150, 5, .5], [2600, 3, .16]], water: [[520, 1.4, .34], [1500, 2.5, .1]], sand: [[1900, .7, .5], [5200, .9, .5]], string: [] }[kind];
     V.pan = a.createStereoPanner(); V.mv = a.createGain(); V.mv.gain.value = 0; V.mv.connect(V.pan).connect(g);
     V.f = bands.map(([f, q, v]) => { const s = a.createBufferSource(), b = a.createBiquadFilter(), k = a.createGain(); s.buffer = this.noise; s.loop = true; s.loopEnd = this.noiseEnd; b.type = 'bandpass'; b.frequency.value = f; b.Q.value = q; k.gain.value = v; s.connect(b).connect(k).connect(V.mv); s.start(0, Math.random() * 4); src.push(s); return { b, f }; });
     return V;
@@ -104,9 +104,9 @@ const Sound = {
   move(speed, x, y, dt) {
     if (!this.ac) return; const t = this.ac.currentTime;
     for (const V of Object.values(this.voices)) {
-      if (!V.mv) continue; const e = clamp(speed / ({ wind: 4, silk: 3 }[V.kind] || 2.2), 0, 1), up = e > V.e;
-      V.e += (e - V.e) * (1 - Math.exp(-dt * (up ? { wind: 4, silk: 3.5 }[V.kind] || 9 : { wind: 1.3, silk: 2 }[V.kind] || 5))); const s = V.e; // 바람은 손을 떼도 천천히 잦아들어요
-      V.mv.gain.setTargetAtTime(Math.pow(s, 1.3) * (V.kind === 'wind' ? 1.25 : V.kind === 'silk' ? 7.5 : 1.1), t, .04); if (speed > 0) V.pan.pan.setTargetAtTime((x - .5) * 1.3, t, .12);
+      if (!V.mv) continue; const e = clamp(speed / ({ wind: 4 }[V.kind] || 2.2), 0, 1), up = e > V.e;
+      V.e += (e - V.e) * (1 - Math.exp(-dt * (up ? { wind: 4 }[V.kind] || 9 : { wind: 1.3 }[V.kind] || 5))); const s = V.e; // 바람은 손을 떼도 천천히 잦아들어요
+      V.mv.gain.setTargetAtTime(Math.pow(s, 1.3) * (V.kind === 'wind' ? 1.25 : 1.1), t, .04); if (speed > 0) V.pan.pan.setTargetAtTime((x - .5) * 1.3, t, .12);
       V.f.forEach((f, i) => f.b.frequency.setTargetAtTime(f.f * (V.kind === 'wind' ? (.7 + s * .9 + (i === 1 ? y * .8 : 0)) : .85 + s * .5), t, .1));
     }
   },
