@@ -3,6 +3,7 @@ const Sound = {
   ac: null, on: true, scale: [0, 2, 4, 7, 9], root: 146.83,
   start() {
     try { if (navigator.audioSession) navigator.audioSession.type = 'playback'; } catch (e) {} // 아이폰 무음 스위치에서도 들리게
+    this.media(); // 무음 모드에서도 미디어로 들리게
     if (this.ac) { if (this.ac.state !== 'running' && !document.hidden) this.ac.resume(); return; }
     const C = window.AudioContext || window.webkitAudioContext; if (!C) return;
     const a = this.ac = new C(), sr = a.sampleRate;
@@ -19,6 +20,18 @@ const Sound = {
     const n = sr * 6, nb = this.noise = a.createBuffer(2, n, sr);
     for (let c = 0; c < 2; c++) { const d = nb.getChannelData(c); let x = 0, y = 0, z = 0; for (let i = 0; i < n; i++) { const w = Math.random() * 2 - 1; x = .997 * x + .03 * w; y = .963 * y + .075 * w; z = .57 * z + .25 * w; d[i] = (x + y + z) * .8; } for (let i = 0; i < 2000; i++) d[i] = d[i] * i / 2000 + d[n - 2000 + i] * (1 - i / 2000); }
     this.noiseEnd = 6 - 2000 / sr;
+  },
+  /* 아이폰은 무음 스위치를 켜면 웹 소리를 꺼요. 소리 없는 오디오를 함께 틀어두면 음악처럼 '미디어'로 취급돼 들려요 */
+  media() {
+    if (document.hidden) return; let m = this.silent;
+    if (!m) {
+      const sr = 8000, n = sr / 2, v = new DataView(new ArrayBuffer(44 + n)), s = (o, x) => [...x].forEach((c, i) => v.setUint8(o + i, c.charCodeAt(0)));
+      s(0, 'RIFF'); v.setUint32(4, 36 + n, true); s(8, 'WAVEfmt '); v.setUint32(16, 16, true); v.setUint16(20, 1, true); v.setUint16(22, 1, true); v.setUint32(24, sr, true); v.setUint32(28, sr, true); v.setUint16(32, 1, true); v.setUint16(34, 8, true); s(36, 'data'); v.setUint32(40, n, true);
+      for (let i = 0; i < n; i++) v.setUint8(44 + i, 128); // 8비트 무음
+      m = this.silent = document.createElement('audio'); m.src = URL.createObjectURL(new Blob([v], { type: 'audio/wav' })); m.loop = true; m.preload = 'auto'; m.setAttribute('playsinline', ''); m.setAttribute('x-webkit-airplay', 'deny'); m.volume = 0.01;
+      document.addEventListener('visibilitychange', () => { if (document.hidden) m.pause(); });
+    }
+    if (m.paused) m.play().catch(() => {});
   },
   setOn(v) { this.on = v; if (this.ac) this.spk.gain.setTargetAtTime(v ? 1 : 0, this.ac.currentTime, .08); },
   /* i: 5음계에서 몇 번째 음인지, 또는 { st: 기준음에서 몇 반음 위인지 } */
