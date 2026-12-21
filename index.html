@@ -1,0 +1,77 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>결 — 손끝을 따라 흐르는 바람과 소리</title>
+<meta name="description" content="화면을 천천히 쓸어보세요. 손끝을 따라 바람이 불고, 물결이 번지고, 소리가 남습니다.">
+<meta name="theme-color" content="#5c6b7d">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%235c6b7d'/%3E%3Cpath d='M6 20c6-9 12 3 20-8M6 25c6-6 12 2 20-5' fill='none' stroke='%23f3dcc0' stroke-width='2' stroke-linecap='round'/%3E%3C/svg%3E">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css">
+<link rel="stylesheet" href="style.css">
+</head>
+<body class="intro">
+<canvas id="cv" aria-label="손으로 쓸어보는 풍경"></canvas>
+<canvas id="life" aria-hidden="true"></canvas>
+
+<header class="ui top">
+  <span class="mark">결</span>
+  <div class="tools">
+    <button id="play" hidden>연주하기</button>
+    <button id="rec">녹음하기</button>
+    <button id="clear" hidden>고르기</button>
+    <button id="snd">소리</button>
+    <button id="full">전체 화면</button>
+  </div>
+</header>
+
+<div class="cap" id="cap" role="status"><b></b><span></span></div>
+
+<div class="guide" aria-hidden="true"><div id="pads"></div><div class="gp next2" id="g1"><i></i></div><div class="gp" id="g0"><u></u><i></i></div></div>
+
+<section class="ui playbar" aria-label="연주하기">
+  <div class="pbt"><b id="pbName"></b><span id="pbNum"></span></div>
+  <div class="pbl"><i id="pbBar"></i></div>
+  <div class="pbb"><button id="pbDemo">먼저 듣기</button><button id="pbList">다른 노래</button><button id="pbEnd">그만하기</button></div>
+</section>
+
+<dialog id="songs" aria-labelledby="songsT">
+  <div class="sh"><h2 id="songsT">어떤 노래를 연주할까요?</h2><button id="songsX">닫기</button></div>
+  <ul id="songList"></ul>
+</dialog>
+
+<dialog id="sndBox" aria-labelledby="sndT">
+  <div class="sh"><h2 id="sndT"></h2><button id="sndX">닫기</button></div>
+  <ul id="sndList"></ul>
+</dialog>
+
+<dialog id="recBox" aria-labelledby="recT">
+  <div class="sh"><h2 id="recT">내 녹음 <span id="recLen"></span></h2><button id="recX">닫기</button></div>
+  <audio id="recPlay" controls></audio>
+  <p id="recNote" role="status"></p>
+  <div id="ad" hidden>
+    <a id="adLink" target="_blank" rel="sponsored noopener"><img id="adImg" alt=""><b id="adText"></b><span>광고</span></a>
+    <p>이 광고는 쿠팡 파트너스 활동의 일환으로, 이에 따른 일정액의 수수료를 제공받습니다.</p>
+  </div>
+  <div class="rb"><button id="recNew">새로 녹음</button><button id="recSave" class="main">기기에 저장</button></div>
+</dialog>
+
+<nav class="ui scenes" id="scenes" aria-label="풍경 고르기"></nav>
+
+<main class="cover" id="cover">
+  <h1>결</h1>
+  <p>손끝을 따라 바람이 불고,<br>지나간 자리에 소리가 남습니다.</p>
+  <button id="enter">소리와 함께 시작하기</button>
+</main>
+
+<p class="nogl" id="nogl" hidden>이 브라우저에서는 그래픽 기능(WebGL 2)을 쓸 수 없어요. 최신 크롬이나 사파리로 열어주세요.</p>
+
+<script src="js/gl.js"></script>
+<script src="js/audio.js"></script>
+<script src="js/scenes.js"></script>
+<script src="js/play.js"></script>
+<script src="js/life.js"></script>
+<script src="js/record.js"></script>
+<script src="js/main.js"></script>
+</body>
+</html>
