@@ -5,7 +5,7 @@
    비어 있으면 광고 없이 바로 저장돼요. 같은 사람에게는 every시간에 한 번만 보여줘요.
    광고를 누르지 않아도 저장되어야 해요. 방문이나 클릭을 저장 조건으로 바꾸지 마세요. */
 const AD = { iframe: '', link: '', image: '', text: '', sec: 3, every: 2,
-  scenes: { water: { link: 'https://link.coupang.com/a/jEppEeJWRU' } } };
+  scenes: { water: { link: 'https://link.coupang.com/a/jEqX5BshR6', image: 'img/ad-water.webp', alt: 'LED 샌드아트 무드등' } } }; // text를 비우고 image만 두면 사진만 보여요
 
 /* 녹음하기: 이 사이트가 내는 소리만 담아요. 마이크는 쓰지 않고, 파일은 어디로도 보내지 않아요. */
 const Rec = {
@@ -52,7 +52,7 @@ const Rec = {
     if ((!fr && !ln) || Date.now() - last < AD.every * 3600e3) return this.file(); // 광고가 없거나, 최근에 이미 봤으면 바로 저장
     try { localStorage.setItem('gyeol.ad', Date.now()); } catch (e) {}
     $('#adLink').hidden = fr; $('#adFrame').hidden = !fr;
-    if (fr) { if ($('#adFrame').src !== A.iframe) $('#adFrame').src = A.iframe; } else { const im = $('#adImg'); $('#adLink').href = A.link; im.hidden = !A.image; if (A.image) im.src = A.image; $('#adText').textContent = A.text || '쿠팡에서 둘러보기'; }
+    if (fr) { if ($('#adFrame').src !== A.iframe) $('#adFrame').src = A.iframe; } else { const im = $('#adImg'); $('#adLink').href = A.link; this.fill($('#adLink'), A); }
     $('#ad').hidden = false;
     let n = A.sec; const b = $('#recSave'); b.disabled = true;
     const go = () => { if (n <= 0) { this.calm(); $('#ad').hidden = false; return this.file(); } b.textContent = `${n}초 뒤 저장돼요`; n--; this.wait = setTimeout(go, 1000); }; go();
@@ -60,7 +60,12 @@ const Rec = {
   /* 소리 설정 창 옆의 광고: 막는 것 없이 그 풍경에 광고가 있을 때만 보여요 */
   side() {
     const A = { ...AD, ...AD.scenes[Sound.scene] }, el = $('#sndAd'), on = /^https:\/\/([\w-]+\.)*coupang\.com\//.test(A.link); el.hidden = !on; $('#sndBox').classList.toggle('wide', on); if (!on) return;
-    const a = el.querySelector('a'), im = el.querySelector('img'); a.href = A.link; im.hidden = !A.image; if (A.image) im.src = A.image; el.querySelector('b').textContent = A.text || '쿠팡에서 둘러보기';
+    el.querySelector('a').href = A.link; this.fill(el.querySelector('a'), A);
+  },
+  /* 광고 칸 채우기: 사진만 있으면 사진만, 아니면 이름과 함께 */
+  fill(a, A) {
+    const im = a.querySelector('img'), b = a.querySelector('b'), only = !!A.image && !A.text;
+    im.hidden = !A.image; if (A.image) { im.src = A.image; im.alt = A.alt || A.text || '광고 상품'; } b.hidden = only; b.textContent = A.text || '쿠팡에서 둘러보기'; a.classList.toggle('pic', only);
   },
   calm() { clearTimeout(this.wait); this.wait = 0; $('#ad').hidden = true; const b = $('#recSave'); b.disabled = false; b.textContent = '기기에 저장'; },
   file() {
