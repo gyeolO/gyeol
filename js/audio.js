@@ -3,8 +3,9 @@ const Sound = {
   ac: null, on: true, scale: [0, 2, 4, 7, 9], root: 146.83,
   start() {
     try { if (navigator.audioSession) navigator.audioSession.type = 'playback'; } catch (e) {} // 아이폰 무음 스위치에서도 들리게
+    this.android = /Android/i.test(navigator.userAgent);
     this.media(); // 무음 모드에서도 미디어로 들리게
-    if (this.ac) { if (this.ac.state !== 'running' && !document.hidden) this.ac.resume(); return; }
+    if (this.ac) { if (this.ac.state !== 'running' && !document.hidden) this.ac.resume(); if (this.viaMedia && this.player.paused && !document.hidden) this.player.play().catch(() => {}); return; }
     const C = window.AudioContext || window.webkitAudioContext; if (!C) return;
     const a = this.ac = new C(), sr = a.sampleRate;
     /* 휴대폰 스피커는 작고 낮은 소리를 잘 못 내요. 휴대폰에서는 소리를 키우고 큰 소리는 눌러 고르게 맞춰요 (녹음에도 그대로 담겨요) */
@@ -14,7 +15,14 @@ const Sound = {
     const make = a.createGain(); make.gain.value = phone ? 1.6 : 1; lim.connect(make);
     const clip = a.createWaveShaper(); clip.curve = Float32Array.from({ length: 1025 }, (_, i) => Math.tanh((i / 512 - 1) * 1.15) / Math.tanh(1.15)); make.connect(clip); // 혹시 넘치는 소리는 부드럽게 눌러요
     this.lim = clip; this.spk = a.createGain(); this.spk.gain.value = this.on ? 1 : 0; // 소리를 꺼도 녹음에는 담겨요
-    this.out.connect(lim); clip.connect(this.spk).connect(a.destination);
+    this.out.connect(lim); clip.connect(this.spk);
+    /* 안드로이드 크롬은 웹 소리를 미디어보다 작게 내요. 녹음을 들을 때처럼 미디어(audio 태그)로 내보내요. 안 되면 원래 길로 */
+    const direct = () => { try { this.spk.disconnect(); } catch (e) {} this.spk.connect(a.destination); this.viaMedia = false; };
+    if (this.android && a.createMediaStreamDestination) {
+      const ms = a.createMediaStreamDestination(), el = this.player = new Audio(); this.spk.connect(ms); el.srcObject = ms.stream; el.setAttribute('playsinline', ''); this.viaMedia = true;
+      el.play().catch(direct);
+      document.addEventListener('visibilitychange', () => { if (!document.hidden && this.viaMedia && el.paused) el.play().catch(() => {}); });
+    } else direct();
     // 넓은 공간의 울림
     const len = Math.floor(sr * 4.2), ir = a.createBuffer(2, len, sr);
     for (let c = 0; c < 2; c++) { const d = ir.getChannelData(c); let lp = 0; for (let i = 0; i < len; i++) { const t = i / len, k = .55 - .47 * t; lp += ((Math.random() * 2 - 1) - lp) * k; d[i] = lp * Math.pow(1 - t, 3.2) * Math.min(1, i / (sr * .012)); } }
@@ -27,7 +35,7 @@ const Sound = {
   },
   /* 아이폰은 무음 스위치를 켜면 웹 소리를 꺼요. 소리 없는 오디오를 함께 틀어두면 음악처럼 '미디어'로 취급돼 들려요 */
   media() {
-    if (document.hidden) return; let m = this.silent;
+    if (document.hidden || this.android) return; let m = this.silent; // 안드로이드는 무음 모드와 상관없이 미디어로 나와요
     if (!m) {
       const sr = 8000, n = sr / 2, v = new DataView(new ArrayBuffer(44 + n)), s = (o, x) => [...x].forEach((c, i) => v.setUint8(o + i, c.charCodeAt(0)));
       s(0, 'RIFF'); v.setUint32(4, 36 + n, true); s(8, 'WAVEfmt '); v.setUint32(16, 16, true); v.setUint16(20, 1, true); v.setUint16(22, 1, true); v.setUint32(24, sr, true); v.setUint32(28, sr, true); v.setUint16(32, 1, true); v.setUint16(34, 8, true); s(36, 'data'); v.setUint32(40, n, true);
