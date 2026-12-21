@@ -1,7 +1,7 @@
 <!DOCTYPE html><html lang="ko"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex"><title>소리 시험</title>
 <style>body{font-family:system-ui,sans-serif;background:#eef1f0;color:#1d2422;padding:22px;max-width:440px;margin:auto}button{display:block;width:100%;margin:12px 0;padding:18px;font-size:18px;border:0;border-radius:14px;background:#1d2422;color:#fff}small{display:block;opacity:.6;line-height:1.6}#i{font-size:12px;opacity:.6;word-break:break-all;margin-top:20px}</style>
 <h2>소리 시험</h2><small>같은 소리를 네 가지 방식으로 내요. 하나씩 눌러보고 어느 것이 크게 들리는지 알려주세요. 볼륨 버튼을 누르면 어떤 볼륨(미디어/벨소리/통화)이 움직이는지도 봐주세요.</small>
-<button id="a">1번 소리</button><button id="b">2번 소리</button><button id="c">3번 소리</button><button id="d">4번 소리</button><div id="i"></div>
+<button id="a">1번 소리</button><button id="b">2번 소리</button><button id="c">3번 소리</button><button id="d">4번 소리</button><hr><small>새로 넣은 두 개예요. 3번과 비교해 주세요.</small><button id="e">5번 소리</button><button id="f">6번 소리</button><div id="i"></div>
 <script>
 let ac, el;
 const tone = (ctx, dest) => { const t = ctx.currentTime + .05; [523.25, 659.25, 783.99].forEach((f, k) => { const o = ctx.createOscillator(), g = ctx.createGain(); o.frequency.value = f; g.gain.setValueAtTime(0, t + k * .35); g.gain.linearRampToValueAtTime(.3, t + k * .35 + .01); g.gain.exponentialRampToValueAtTime(.001, t + k * .35 + 1.2); o.connect(g).connect(dest); o.start(t + k * .35); o.stop(t + k * .35 + 1.3); }); };
@@ -12,5 +12,8 @@ c.onclick = async () => { const o = new OfflineAudioContext(1, 44100 * 2, 44100)
   s(0, 'RIFF'); v.setUint32(4, 36 + d.length * 2, true); s(8, 'WAVEfmt '); v.setUint32(16, 16, true); v.setUint16(20, 1, true); v.setUint16(22, 1, true); v.setUint32(24, 44100, true); v.setUint32(28, 88200, true); v.setUint16(32, 2, true); v.setUint16(34, 16, true); s(36, 'data'); v.setUint32(40, d.length * 2, true);
   d.forEach((x, k) => v.setInt16(44 + k * 2, Math.max(-1, Math.min(1, x)) * 32767, true)); const au = new Audio(URL.createObjectURL(new Blob([v], { type: 'audio/wav' }))); au.play(); }; // 3: 파일로 만들어 재생 (녹음 듣기와 같은 방식)
 d.onclick = () => { const c = live(), g = c.createGain(); g.gain.value = 3; g.connect(c.destination); tone(c, g); }; // 4: 1번을 세 배로
+const ctxs = {}; const mk = h => ctxs[h] ||= new (window.AudioContext || window.webkitAudioContext)({ latencyHint: h });
+e.onclick = () => { const c = mk('playback'); c.resume(); tone(c, c.destination); };   // 5: 재생 품질 위주 경로
+f.onclick = () => { const c = mk('playback'); c.resume(); const g = c.createGain(); g.gain.value = 3; g.connect(c.destination); tone(c, g); }; // 6: 5번을 세 배로
 i.textContent = navigator.userAgent;
 </script></html>
